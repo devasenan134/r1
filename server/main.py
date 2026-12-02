@@ -1,5 +1,5 @@
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 
 from fastapi.middleware.cors import CORSMiddleware
@@ -24,7 +24,9 @@ class Msg(BaseModel):
     prompt: str
     image: str | None = None
 
-def ask(prompt, image=None):
+# async so a brain call never blocks the event loop: while Qwen is thinking,
+# the /senses WebSocket keeps receiving and echoing frames.
+async def ask(prompt, image=None):
     payload = {
         "model": MODEL,
         "system": SYSTEM,
@@ -34,19 +36,23 @@ def ask(prompt, image=None):
         "options": {"num_predict": 64},
     }
     if image:
-        payload["images"] = image
+        payload["images"] = [image]     # Ollama wants a LIST of base64 images, even for one
 
-    response = httpx.post(f"{URL}/api/generate",
-                            json= payload,                     
+    # A fresh client per call keeps this simple. Brain calls are rare (episodic),
+    # so reusing a pooled connection isn't worth the extra setup yet.
+    async with httpx.AsyncClient(timeout=60.0) as client:
+        response = await client.post(f"{URL}/api/generate",
+                            json= payload,
                             headers={
                               "Authorization": f"Bearer {KEY}",
                               "User-Agent": "R1-orchestrator",
                               },
-                            timeout=60.0,
                         )
+    response.raise_for_status()     # a clear HTTP error instead of a KeyError on "response"
     return response.json()["response"].strip()
 
-# print(ask("Introduce yourself in ont short, warm sentence as R1, a desk pet."))
+# quick manual test (ask is async now, so it needs asyncio.run):
+# import asyncio; print(asyncio.run(ask("Introduce yourself in one short, warm sentence as R1, a desk pet.")))
 
 app = FastAPI()
 
@@ -59,8 +65,32 @@ app.add_middleware(
 )
 
 @app.post("/chat")
-def chat(msg: Msg):
-    return {"reply": ask(msg.prompt, msg.image)}
+async def chat(msg: Msg):
+    return {"reply": await ask(msg.prompt, msg.image)}
+
+
+# ---- /senses: the phone's always-on sense stream (phase 3, step 1) ----
+# Step 1 proves the pipe and clocks Wi-Fi latency, so this is a pure echo:
+#   phone -> server : {"t": <client ms>, "seq": <n>, "frame": "<payload>"}
+#   server -> phone : the exact same text, back verbatim
+# The phone computes RTT = now - t. We deliberately don't parse the JSON: parsing
+# adds work and could reformat the text. Step 2 (saliency) is where we start reading it.
+#
+# No backlog can build here. We await one message, send it back, then await the
+# next, and the phone keeps only one frame in flight. Once processing gets slow
+# (real CV), this loop becomes "keep only the latest frame, drop the rest".
+@app.websocket("/senses")
+async def senses(ws: WebSocket):
+    await ws.accept()
+    print(f"senses: phone connected from {ws.client.host}")
+    count = 0
+    try:
+        while True:
+            msg = await ws.receive_text()
+            await ws.send_text(msg)
+            count += 1
+    except WebSocketDisconnect:
+        print(f"senses: phone disconnected after {count} frames")
 
 @app.get("/health")
 def health():

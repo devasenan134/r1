@@ -1,6 +1,6 @@
 # R1 — progress
 
-Where each part stands, newest first.
+Where each part stands, newest first. For the *why* behind any of this, see [architecture.md](architecture.md).
 
 ## Status at a glance
 
@@ -8,11 +8,33 @@ Where each part stands, newest first.
 |------|------|-------|
 | **cat — phase 1** | slow blink, nap/wake clock, tap, hunt + pounce, habituation | ✅ built — trial it in a real work session |
 | **cat — phase 2** | focus timer, purr, nap spot, opt-in reminders | 🔜 next |
-| **app** (phone) | face, on-device STT/TTS, camera, hands-free loop, settings | ✅ works, builds to APK |
+| **app** (phone) | Godot app: 3D cat in a room, phase-1 reflexes | ✅ v0.1 builds to APK — needs a handset trial |
 | **server** (orchestrator) | `/chat` brain proxy, `/health`, serves the app + APK | ✅ chat works |
 | **senses transport** | `/senses` WebSocket + latency clock | 🚧 doing — step 1 |
 | **saliency map** | motion → sound → face, with habituation + novelty | 🔜 next |
 | **firmware** (ESP32) | body / motors | 🪨 still a blank stub |
+
+---
+
+## 2026-12-02: releases and in-app updates
+
+The app is versioned (`0.1.0`, versionCode 100) and release builds are signed with a dedicated R1 key, so newer releases install over older ones. A long press opens a small panel: version, **Check for updates** (manual only; reads this public repo's latest GitHub release and opens its APK in the browser), and the debug clocks. `app/release.sh X.Y.Z` runs the tests and builds the signed APK; `r1-github` publishes it as a GitHub release.
+
+Verified on the emulator: the release build installs, the panel opens on a long press, the live check reaches GitHub (currently "no releases yet"), and 0.1.1 installed over 0.1.0 in place.
+
+---
+
+## 2026-12-02: first Godot cat (v0.1)
+
+`app/` is now a Godot 4.7 project. A full-body tabby (stand-in rig built from primitives, look from concept B) sits in a simple warm room in landscape. Phase 1 is ported: blinks, glances, spontaneous slow blinks, the nap clock (settled loaf at 3 min, dozing at 8), taps with habituation, a second tap that brings it up to the screen, one tap that quiets any walk or hunt, and the drag-a-dot hunt with crouch, wiggle, pounce and boredom after 3. No sound, no permissions. Resting drops the frame cap to 30 fps.
+
+Verified: 43 headless brain checks pass; pose stills and a 30 s motion capture look right at 1600×720; the debug APK installs and runs on the Android emulator, where taps, quiet and a pounce were exercised. **Not yet tried on a real phone**: frame pacing, heat and battery are unmeasured.
+
+---
+
+## 2026-12-02: the app moves to Godot; old clients cleared
+
+The phone app becomes one Godot project for Android and iOS: a full-body 3D cat (look: concept B, soft and curious) in a simple room, plus the app screens. Camera, sensors and private voice come in through native plugins. Python stays the nervous system. The Capacitor shell, the React Native host (`app/rn`) and the Flutter face (`app/cat_face`) are removed, along with the old Capacitor APK in `server/static/r1.apk`. Their source is archived in the git-ignored `.reference/app-pre-godot/`. The browser face stays as a desktop test surface for phase 1.
 
 ---
 

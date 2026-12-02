@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/cat.gd" id="1_brain"]
+[ext_resource type="Script" path="res://scripts/cat_body.gd" id="2_body"]
+
+[node name="Cat" type="Node3D"]
+script = ExtResource("1_brain")
+
+[node name="Body" type="Node3D" parent="."]
+script = ExtResource("2_body")
