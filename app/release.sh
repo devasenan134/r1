@@ -30,7 +30,7 @@ grep -q "config/version=\"$VER\"" project.godot
 grep -q "version/code=$CODE" export_presets.cfg
 
 godot --headless --path . --import >/dev/null 2>&1
-for t in test_cat test_updater; do
+for t in test_cat test_updater test_senses; do
   godot --headless --path . -s "res://tests/$t.gd" 2>&1 | grep -E 'FAIL|checks'
   godot --headless --path . -s "res://tests/$t.gd" >/dev/null 2>&1 || { echo "tests failed: $t" >&2; exit 1; }
 done

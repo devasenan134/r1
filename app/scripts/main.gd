@@ -2,8 +2,8 @@ extends Node3D
 ## R1 host scene: the room, the camera and the screen input for the cat.
 ##
 ## Touch: a tap goes to cat.tap(); a drag puts a dot on the floor that the cat
-## hunts. A long press (1.5 s, no movement) opens the settings panel: version,
-## update check, and debug clocks (HUD + 20x idle clocks for checking the nap clock).
+## hunts. The settings button (top right) or a long press (1.5 s, no movement)
+## opens the settings panel: version, updates, debug clocks and the senses.
 ## Command-line user args (after "--"): --fast=N, --debug, --capture=DIR, --demo.
 
 const CAMERA_AT := Vector3(0, 0.8, 2.2)
@@ -20,6 +20,8 @@ const DOT_LINGER_S := 3.0  # long enough for stillness (0.6 s) + crouch (up to 1
 @onready var hud: Label = $HUD/Label
 
 var panel: SettingsPanel
+var button: SettingsButton
+var senses: Senses
 
 var debug := false
 var _clock := 0.0
@@ -43,9 +45,16 @@ func _ready() -> void:
 		elif a == "--debug":
 			debug = true
 	hud.visible = debug
+	senses = Senses.new()
+	add_child(senses)
+	button = SettingsButton.new()
+	$HUD.add_child(button)
 	panel = SettingsPanel.new()
 	$HUD.add_child(panel)
+	panel.attach_senses(senses)
 	panel.debug_toggled.connect(set_debug)
+	button.pressed.connect(func() -> void: panel.toggle(debug))
+	senses.changed.connect(func() -> void: button.live = senses.state == "live")
 	for a in args:
 		# The capture tool is left out of the APK, so load it only when asked for.
 		if (a.begins_with("--capture=") or a == "--demo") and ResourceLoader.exists("res://tools/capture.gd"):
@@ -75,6 +84,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if e.index != 0:
 			return
 		if e.pressed:
+			if button.get_global_rect().has_point(e.position):
+				return  # the settings button handles its own touches
 			_pressing = true
 			_dragging = false
 			_long_done = false
@@ -123,9 +134,8 @@ func _process(delta: float) -> void:
 		_dot_release_t = -1.0
 		dot.visible = false
 		cat.dot_gone()
-	# Resting cat: 30 fps is plenty for breathing and blinks and saves battery.
-	Engine.max_fps = 30 if cat.is_calm() and not _pressing else 60
 	if debug:
-		hud.text = "%s · %s · idle %ds · x%d · %d fps\n%s" % [
+		hud.text = "%s, %s, idle %ds, x%d, %d fps\n%s\nsenses %s, %d frames, mic %d dBFS, rtt %d ms" % [
 			cat.mode, cat.nap, int(cat.idle), int(cat.fast),
-			Engine.get_frames_per_second(), cat.reaction]
+			Engine.get_frames_per_second(), cat.reaction,
+			senses.state, senses.frames_sent, int(senses.level_db), senses.rtt.last]

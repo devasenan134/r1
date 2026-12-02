@@ -1,6 +1,6 @@
 # R1 — progress
 
-Where each part stands, newest first. For the *why* behind any of this, see [architecture.md](architecture.md).
+Where each part stands, newest first.
 
 ## Status at a glance
 
@@ -8,11 +8,29 @@ Where each part stands, newest first. For the *why* behind any of this, see [arc
 |------|------|-------|
 | **cat — phase 1** | slow blink, nap/wake clock, tap, hunt + pounce, habituation | ✅ built — trial it in a real work session |
 | **cat — phase 2** | focus timer, purr, nap spot, opt-in reminders | 🔜 next |
-| **app** (phone) | Godot app `app/`: 3D cat in a room, phase-1 reflexes, update check | ✅ v0.1.0 released as a signed APK — needs a handset trial |
+| **app** (phone) | Godot app: 3D cat in a room, phase-1 reflexes, settings button, opt-in camera + mic level to `/senses` | ✅ v0.2.0 built; needs a handset trial |
 | **server** (orchestrator) | `/chat` brain proxy, `/health`, `/senses` echo, browser face at `/`, `/r1.apk` redirects to the latest GitHub release | ✅ chat works |
-| **senses transport** | `/senses` WebSocket + latency clock | 🚧 doing — step 1 |
+| **senses transport** | `/senses` WebSocket + latency clock | 🚧 echo works with real phone frames; orchestrator still only echoes |
 | **saliency map** | motion → sound → face, with habituation + novelty | 🔜 next |
 | **firmware** (ESP32) | body / motors | 🪨 still a blank stub |
+
+---
+
+## 2026-12-02: senses to the orchestrator, settings button, smoother motion (v0.2.0)
+
+Started on phase 3's senses ahead of phase 2, at the user's call. The app can now share the camera and the mic's sound level with the orchestrator's `/senses` echo. It is off by default. It asks for the camera and microphone only when sharing is turned on, sends 320 px JPEGs about 3 times a second with one frame in flight, and shows the exact frame it sends. The mic contributes only its level in dBFS, never audio. Going to the background releases both.
+
+Feedback from the first handset install: the cat looked choppy, and there was no way to find updates.
+
+- **Choppy motion:** the dynamic 30 fps cap while the cat rested is gone. A sleep-based 30 fps cap judders on 60, 90 and 120 Hz screens. The app now runs at the display rate, capped at 60.
+- **No way to find updates:** a small round button now sits top right and opens the panel (the long press still works). The panel is now two columns, R1 and Senses, sliding in from the button's edge on a critically damped spring.
+
+Verified on the emulator against the orchestrator on this laptop:
+- Grant path: camera dialog, mic dialog, then live, at about 5 to 90 ms round trip.
+- Denial path: sharing turns off, the panel explains how to allow it, and the camera stays closed.
+- Lifecycle: the camera is released in the background and reopened on return.
+
+Still to check on a real phone: frame pacing (the emulator renders in software at about 12 fps with or without sharing), the front camera's orientation in the preview, the mic level with real sound (the emulator mic is silent), and heat and battery while sharing.
 
 ---
 
