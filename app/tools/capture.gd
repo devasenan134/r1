@@ -61,20 +61,32 @@ func _run_capture() -> void:
 		var img := get_viewport().get_texture().get_image()
 		img.save_png(out_dir.path_join(shot[0] + ".png"))
 		print("saved ", shot[0])
-	# The settings panel in each state the update check can reach.
+	# The settings panel: update states, then the senses off and live.
 	if only == "" or only.split(",").has("12"):
 		_reset(body)
 		cat.position = Vector3(0, 0, -0.5)
 		cat.rotation = Vector3.ZERO
 		var panel: SettingsPanel = main.panel
-		panel.open(false)
-		for st in ["idle", "checking", "available", "offline"]:
+		panel.snap_open()
+		var panel_shots := [["idle", "off", ""], ["available", "off", "192.168.1.20:8000"],
+			["current", "live", "192.168.1.20:8000"], ["offline", "retrying", "192.168.1.20:8000"]]
+		for sh in panel_shots:
 			panel.updater.latest = "0.2.0"
-			panel.updater._set_state(st)
+			main.senses.address = sh[2]
+			main.senses.rtt = {"last": 38, "avg": 41, "p95": 61}
+			main.senses.state = sh[1]
+			main.senses.enabled = sh[1] != "off"
+			panel.updater._set_state(sh[0])
+			main.button.live = sh[1] == "live"
 			await get_tree().create_timer(0.4).timeout
 			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(out_dir.path_join("12_panel_%s.png" % st))
-			print("saved panel ", st)
+			get_viewport().get_texture().get_image().save_png(out_dir.path_join("12_panel_%s_%s.png" % [sh[0], sh[1]]))
+			print("saved panel ", sh[0], " ", sh[1])
+		panel.close()
+		await get_tree().create_timer(1.0).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(out_dir.path_join("13_button_live.png"))
+		print("saved button")
 	get_tree().quit()
 
 

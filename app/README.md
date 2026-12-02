@@ -30,11 +30,19 @@ The body is a stand-in. A Blender model with a skeleton can replace
   A 3rd tap in the window gets no reaction.
 - **Tap while it walks, hunts or pounces:** it stops and sits (quiet, 30 s).
 - **Drag:** a dot on the floor. Hold still: crouch, wiggle, pounce.
-- **Long press 1.5 s:** the settings panel: version, **Check for updates**, and
-  fast clocks with a state overlay (settles at 3 min, dozes at 8 min of real
-  time otherwise).
-- No sound. The only permission is internet, used only when you tap
-  "Check for updates". It never speaks.
+- **The round button, top right** (or a long press of 1.5 s): the settings
+  panel: version, **Check for updates**, fast clocks with a state overlay
+  (settles at 3 min, dozes at 8 min of real time otherwise), and **Senses**.
+- **Senses:** enter the laptop address the orchestrator prints (the emulator
+  uses `10.0.2.2:8000`), then turn on "Share camera and mic with the laptop".
+  Android asks for the camera, then the microphone. While sharing, a small
+  green dot sits on the button and the panel shows the exact frame sent and the
+  round trip. Only the sound *level* goes to the laptop, never audio. Leaving
+  the app releases the camera and mic. If either permission is refused,
+  sharing turns itself off and the panel says how to allow it.
+- No sound. Internet is used only for "Check for updates" and for sharing.
+  Camera and microphone are asked for only when you turn sharing on. It
+  never speaks.
 
 ## Releases and updates
 
