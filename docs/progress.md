@@ -1,6 +1,6 @@
 # R1 — progress
 
-Where each part stands, newest first. For the *why* behind any of this, see [architecture.md](architecture.md).
+Where each part stands, newest first.
 
 ## Status at a glance
 

@@ -1,6 +1,6 @@
 # R1 — the cat, in phases
 
-**R1 is a low-distraction digital cat that keeps me company at my desk.** Not an assistant that talks at me: a recognizable pet that sits near me, dozes through quiet stretches, and has a few small moments of give-and-take. Behavior is settled first; tech follows it. For the *why* of the body/brain split, see [architecture.md](architecture.md); for what's done, see [progress.md](progress.md).
+**R1 is a low-distraction digital cat that keeps me company at my desk.** Not an assistant that talks at me: a recognizable pet that sits near me, dozes through quiet stretches, and has a few small moments of give-and-take. Behavior is settled first; tech follows it. For what's done, see [progress.md](progress.md).
 
 ## The character
 
