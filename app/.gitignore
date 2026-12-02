@@ -1,0 +1,8 @@
+# Godot
+.godot/
+/android/
+# build outputs and captures
+/build/
+*.apk
+*.aab
+*.idsig
