@@ -6,11 +6,23 @@ Where each part stands, newest first. For the *why* behind any of this, see [arc
 
 | Part | What | State |
 |------|------|-------|
+| **cat — phase 1** | slow blink, nap/wake clock, tap, hunt + pounce, habituation | ✅ built — trial it in a real work session |
+| **cat — phase 2** | focus timer, purr, nap spot, opt-in reminders | 🔜 next |
 | **app** (phone) | face, on-device STT/TTS, camera, hands-free loop, settings | ✅ works, builds to APK |
 | **server** (orchestrator) | `/chat` brain proxy, `/health`, serves the app + APK | ✅ chat works |
 | **senses transport** | `/senses` WebSocket + latency clock | 🚧 doing — step 1 |
 | **saliency map** | motion → sound → face, with habituation + novelty | 🔜 next |
 | **firmware** (ESP32) | body / motors | 🪨 still a blank stub |
+
+---
+
+## 2026-12-02: R1 becomes a cat; phase 1 built
+
+Direction settled: R1 is a **low-distraction digital desk cat**. The behavior design and the four phases are in [phases.md](phases.md).
+
+**Phase 1 (phone-only character), built in `server/static/index.html`:** cat eyes with slit pupils; idle blinks, glances and spontaneous slow blinks; a nap clock (awake → settled at 3 min → dozing at 8 min); tap reactions that habituate; a stir-then-wake flow from naps; and a drag-a-dot hunt (track → crouch/wiggle → pounce → bored after 3). One tap quiets a hunt. Conversation moods override the cat. The verbs are exposed as `window.cat.*` so the orchestrator can drive them in phase 3. `?fast=20` speeds up the idle clocks for testing.
+
+Verified headless: every state transition fires, with no console errors. **Not yet tried on the phone or in a real work session.** That trial decides what phase 2 keeps.
 
 ---
 
