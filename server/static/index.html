@@ -213,11 +213,8 @@
       cat.busy(!!m);
     };
 
-    // ---- platform: native Capacitor app vs plain browser ----
-    const Cap = window.Capacitor;
-    const native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
-    const SRnative = native ? Cap.Plugins.SpeechRecognition : null;
-    const TTSnative = native ? Cap.Plugins.TextToSpeech : null;
+    // Browser face. The phone app is the Godot project in app/; this page is the
+    // in-browser fallback the orchestrator serves at /, using the Web Speech APIs.
 
     // No baked host: the orchestrator URL (+ optional token) is set in ⚙ Settings and
     // stored on the device, so the same app works wherever you run your orchestrator.
@@ -227,7 +224,7 @@
     // ---- TTS: say() resolves when speech finishes ----
     let ttsUnlocked = false;
     const unlock = () => {   // browser needs a gesture before it will speak
-      if (native || ttsUnlocked || !("speechSynthesis" in window)) return;
+      if (ttsUnlocked || !("speechSynthesis" in window)) return;
       speechSynthesis.speak(new SpeechSynthesisUtterance(" ")); ttsUnlocked = true;
     };
     const browserSpeak = (text) => new Promise((resolve) => {
@@ -243,10 +240,7 @@
     async function speakText(text) {
       const clean = (text || "").replace(/\p{Extended_Pictographic}/gu, "").trim();
       if (!clean) return;
-      try {
-        if (native) await TTSnative.speak({ text: clean, lang: "en-US", rate: 1.0, pitch: 1.1, volume: 1.0, category: "ambient" });
-        else await browserSpeak(clean);
-      } catch (_) {}
+      try { await browserSpeak(clean); } catch (_) {}
     }
 
     // ---- STT: listenOnce() resolves to a transcript ("" if nothing heard) ----
@@ -263,14 +257,8 @@
       r.onend = () => { if (!settled) resolve(""); };
       try { r.start(); } catch (_) { resolve(""); }
     });
-    async function nativeListenOnce() {
-      try {
-        const res = await SRnative.start({ language: "en-US", maxResults: 1, partialResults: false, popup: false });
-        return ((res && res.matches && res.matches[0]) || "").trim();
-      } catch (_) { return ""; }
-    }
-    const listenOnce = () => (native ? nativeListenOnce() : browserListenOnce());
-    const stopListening = () => { try { native ? SRnative.stop() : (browserRecog && browserRecog.abort()); } catch (_) {} };
+    const listenOnce = browserListenOnce;
+    const stopListening = () => { try { browserRecog && browserRecog.abort(); } catch (_) {} };
 
     // ---- camera: R1 watches through the front camera; frames go to the brain ----
     const video = document.createElement("video");
@@ -440,11 +428,10 @@
     mic.addEventListener("click", async () => {
       unlock();
       if (convoOn) { convoOn = false; mic.classList.remove("on"); stopListening(); setMood(""); speech.textContent = "tap 🎤 and talk to me"; return; }
-      if (native) { try { await SRnative.requestPermissions(); } catch (_) {} }
       convoOn = true; mic.classList.add("on"); convoLoop();
     });
 
-    if (!BSR && !native) mic.style.display = "none";
+    if (!BSR) mic.style.display = "none";
 
     // 👁 toggles R1's sight. Turning it on takes an immediate look + react; while on,
     // every voice/typed turn carries the current frame so R1 sees what you're doing.
