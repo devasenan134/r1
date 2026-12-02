@@ -1,6 +1,6 @@
 from dotenv import load_dotenv
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, RedirectResponse
 
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -101,11 +101,17 @@ def index():
     return FileResponse("static/index.html")
 
 
+RELEASES_API = "https://api.github.com/repos/devasenan134/r1/releases/latest"
+
 @app.get("/r1.apk")
 def download_apk():
-    # So the phone can install R1 straight from the LAN — no USB/adb needed.
-    return FileResponse(
-        "static/r1.apk",
-        media_type="application/vnd.android.package-archive",
-        filename="r1.apk",
-    )
+    # The APK is published as a GitHub release (app/release.sh). Send the phone to the newest one.
+    try:
+        r = httpx.get(RELEASES_API, headers={"Accept": "application/vnd.github+json"}, timeout=10.0)
+        r.raise_for_status()
+        for asset in r.json().get("assets", []):
+            if asset.get("name", "").endswith(".apk"):
+                return RedirectResponse(asset["browser_download_url"])
+    except (httpx.HTTPError, ValueError):
+        pass
+    raise HTTPException(status_code=502, detail="no APK release found")

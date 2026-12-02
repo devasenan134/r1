@@ -8,8 +8,8 @@ Where each part stands, newest first. For the *why* behind any of this, see [arc
 |------|------|-------|
 | **cat — phase 1** | slow blink, nap/wake clock, tap, hunt + pounce, habituation | ✅ built — trial it in a real work session |
 | **cat — phase 2** | focus timer, purr, nap spot, opt-in reminders | 🔜 next |
-| **app** (phone) | Godot app: 3D cat in a room, phase-1 reflexes | ✅ v0.1 builds to APK — needs a handset trial |
-| **server** (orchestrator) | `/chat` brain proxy, `/health`, serves the app + APK | ✅ chat works |
+| **app** (phone) | Godot app `app/`: 3D cat in a room, phase-1 reflexes, update check | ✅ v0.1.0 released as a signed APK — needs a handset trial |
+| **server** (orchestrator) | `/chat` brain proxy, `/health`, `/senses` echo, browser face at `/`, `/r1.apk` redirects to the latest GitHub release | ✅ chat works |
 | **senses transport** | `/senses` WebSocket + latency clock | 🚧 doing — step 1 |
 | **saliency map** | motion → sound → face, with habituation + novelty | 🔜 next |
 | **firmware** (ESP32) | body / motors | 🪨 still a blank stub |
@@ -71,6 +71,6 @@ The first real move toward the tiered senses design: get frames flowing phone �
 ## Before that — what was already standing
 
 - **The orchestrator talks to the brain.** `server/main.py` proxies `/chat` to my own Qwen over an Ollama-style `/api/generate`, with replies capped short on purpose. `/health` for a liveness check; `/` serves the app and `/r1.apk` serves the installable so the phone can grab it straight off the LAN.
-- **The phone has a face.** `server/static/index.html`: animated eyes that blink, think, talk and listen; on-device speech-to-text and text-to-speech; the front camera; a hands-free conversation loop that stays quiet while R1 thinks so it never hears itself; and a settings panel to point the app at whatever orchestrator URL I'm running. It builds to an APK via Capacitor.
+- **The phone has a face.** `server/static/index.html`: animated eyes that blink, think, talk and listen; on-device speech-to-text and text-to-speech; the front camera; a hands-free conversation loop that stays quiet while R1 thinks so it never hears itself; and a settings panel to point the app at whatever orchestrator URL I'm running. The Capacitor shell that built it was replaced by the Godot app in v0.1.0.
 - **The ESP32 firmware is initialized but empty** — a PlatformIO project with the default Arduino stub. The body comes after the senses.
 - **`.reference/`** is the earlier CLI-shaped design (host-side STT/TTS/skills/awareness/scheduler) from before the pivot to "the phone *is* the body." Kept as reference, not the live path.

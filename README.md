@@ -2,7 +2,7 @@
 
 R1 is a low-distraction digital desk cat. It is not an assistant that talks at you. It is a recognizable pet that sits near you, dozes through quiet stretches, and has a few small moments of give-and-take. Behavior is designed first; the technology follows it.
 
-**Status:** Phase 1 (the character on the phone) is built and has been checked headless. It has not yet been tried on a phone or in a real work session. See [docs/progress.md](docs/progress.md).
+**Status:** Phase 1 (the character) is built in the phone app (v0.1.0) and the browser face. It has been checked headless and on an emulator. It has not yet been tried on a real phone or in a real work session. See [docs/progress.md](docs/progress.md).
 
 ## The character
 
@@ -27,38 +27,37 @@ Each phase is tried in a real work session before the next one starts.
 
 | Phase | What | State |
 |---|---|---|
-| 1. The character on the phone | blinks, glances, nap clock, tap reactions, drag-a-dot hunt | built, needs a real-session trial |
+| 1. The character | blinks, naps, taps, drag-a-dot hunt | built in the Godot app (v0.1.0); needs a phone trial |
 | 2. Shared routines | focus timer, purr, nap spot, opt-in reminders | next |
-| 3. Presence | a `/senses` WebSocket on the orchestrator, then low-res camera cues | not started |
+| 3. Presence | `/senses` WebSocket on the orchestrator, then low-res camera cues | `/senses` echo in place; cues not started |
 | 4. The body | physical gestures on an ESP32 | not started (firmware is a blank stub) |
 
 Full details are in [docs/phases.md](docs/phases.md).
 
-## How it is built
-
-R1 has a dumb body and a private brain. The body captures and displays; the orchestrator decides.
+## Layout
 
 ```
-app/        the phone: a Capacitor (Android) shell around the face
-app/rn/     a React Native host app with Android native modules (in progress)
-server/     the orchestrator (Python, FastAPI): serves the face and APK, proxies chat to the brain
+app/        the phone app: Godot 4.7 project (cat, settings, update check, release.sh)
+server/     the orchestrator (Python, FastAPI): browser face, /chat, /senses, /health, /r1.apk
 firmware/   the ESP32 body (PlatformIO), still a stub
-docs/       the plan and progress
-scripts/    dev tooling (face_shot.py renders the face in each state headlessly)
+docs/       the plan and the progress log
+scripts/    dev tooling (face_shot.py renders the browser face in each state headlessly)
 ```
 
-The brain is any Ollama-compatible `/api/generate` endpoint you run yourself. The orchestrator is configured with environment variables, which you can put in `server/.env`:
+The phone app's own docs are in [app/README.md](app/README.md).
+
+R1 has a dumb body and a private brain. The phone captures and displays; the orchestrator decides. The brain is any Ollama-compatible `/api/generate` endpoint you run yourself.
+
+## Run the orchestrator
+
+Requires [uv](https://docs.astral.sh/uv/) and the Python version in `server/.python-version`. Configure it with environment variables, for example in `server/.env`:
 
 | Variable | Purpose |
 |---|---|
 | `BRAIN_URL` | base URL of the Ollama-compatible server |
 | `BRAIN_KEY` | bearer token sent to the brain |
 | `BRAIN_MODEL` | model name to request |
-| `APP_TOKEN` | optional: token the face sends as a bearer token |
-
-## Running the orchestrator
-
-Requires [uv](https://docs.astral.sh/uv/) and the Python version in `server/.python-version`.
+| `APP_TOKEN` | optional: token the browser face sends as a bearer token |
 
 ```sh
 cd server
@@ -66,20 +65,22 @@ uv run uvicorn main:app --host 0.0.0.0 --port 8000
 curl -s localhost:8000/health
 ```
 
-Open `http://<your-laptop>:8000/` in a browser to try the face. On the phone, set the orchestrator URL (and token, if you use one) in the app's Settings panel.
+Open `http://<laptop>:8000/` to try the browser face. The phone app's Settings panel points at the same orchestrator URL.
 
-Add `?fast=20` to the face's URL to run its idle clocks 20× faster and show the current state.
+## Build and release the phone app
 
-## Building the Android app
+The phone app is `app/`, a Godot 4.7 project. Its own README covers the editor, the tests and the debug build. Release builds go through `app/release.sh`:
 
 ```sh
-cd app
-npx cap sync android
-cd android
-./gradlew assembleDebug
+app/release.sh 0.2.0                 # runs the tests, then a signed build/r1-0.2.0.apk in app/
+gh release create v0.2.0 app/build/r1-0.2.0.apk --title "R1 0.2.0" --notes "..."
 ```
 
-The debug APK is at `app/android/app/build/outputs/apk/debug/app-debug.apk`. The orchestrator serves `server/static/r1.apk` at `/r1.apk`, so the phone can install it over the LAN.
+Requirements for a release build: the Godot 4.7 CLI on `PATH`, the release keystore at `~/.android/r1-release.keystore`, and its password in the macOS Keychain (service `r1-android-release`, account `r1`). Back up the keystore; without it, phones cannot update in place.
+
+The phone app's **Check for updates** reads the latest GitHub release of this repo and opens its APK.
+
+To install the APK on a phone on the same LAN, open `http://<laptop>:8000/r1.apk` on the phone. The orchestrator redirects it to the latest GitHub release APK.
 
 ## Headless face checks
 
